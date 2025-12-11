@@ -1,0 +1,47 @@
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import { Navbar } from "@/components/Navbar";
+import { ChallengeForm } from "@/components/ChallengeForm";
+import { prisma } from "@/lib/prisma";
+import { notFound } from "next/navigation";
+
+export default async function EditChallengePage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const session = await getServerSession(authOptions);
+
+  if (!session) {
+    redirect("/login");
+  }
+
+  const { id } = await params;
+  const user = session.user as any;
+
+  const challenge = await prisma.challenge.findUnique({
+    where: { id },
+  });
+
+  if (!challenge) {
+    notFound();
+  }
+
+  // Only admin or the creator can edit
+  if (user.role !== "admin" && challenge.createdBy !== user.id) {
+    redirect("/challenges");
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Navbar />
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <h1 className="text-3xl font-bold text-gray-900 mb-8">
+          Edit Challenge
+        </h1>
+        <ChallengeForm mode="edit" challenge={challenge} />
+      </div>
+    </div>
+  );
+}

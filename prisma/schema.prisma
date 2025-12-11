@@ -1,0 +1,65 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id        String     @id @default(cuid())
+  email     String     @unique
+  password  String
+  name      String
+  role      String     // admin, creator, tester
+  createdAt DateTime   @default(now())
+  
+  challenges Challenge[]
+  feedback   Feedback[]
+}
+
+model Challenge {
+  id              String     @id @default(cuid())
+  title           String
+  description     String
+  category        String     // Web, Crypto, Pwn, Reverse, Forensics, Misc
+  difficulty      String     // Easy, Medium, Hard
+  status          String     // Draft, Testing, Approved
+  expectedFlag    String
+  deploymentNotes String
+  devNotes        String
+  version         String     @default("1.0")
+  createdBy       String
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  
+  creator         User       @relation(fields: [createdBy], references: [id])
+  files           File[]
+  feedback        Feedback[]
+}
+
+model File {
+  id          String    @id @default(cuid())
+  challengeId String
+  fileUrl     String
+  fileName    String
+  uploadedAt  DateTime  @default(now())
+  
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+}
+
+model Feedback {
+  id          String    @id @default(cuid())
+  challengeId String
+  userId      String
+  notes       String
+  logs        String?
+  result      String    // pass, fail
+  createdAt   DateTime  @default(now())
+  
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id])
+}
